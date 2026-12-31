@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brimful: pour files between your phone and your PC</title>
-<meta name="description" content="Free and open source. Send photos, videos and files between your phone and a Windows PC over your own Wi-Fi. No phone app, no account, no cloud.">
+<title>Brimful: pour files between your phone and your PC or Mac</title>
+<meta name="description" content="Free and open source. Send photos, videos and files between your phone and a Windows PC or Mac over your own Wi-Fi. No phone app, no account, no cloud.">
 <link rel="canonical" href="https://brimful.vikashegde.xyz/">
 <meta property="og:title" content="Stop emailing yourself photos.">
-<meta property="og:description" content="Brimful pours files between your phone and your Windows PC. Free and open source.">
+<meta property="og:description" content="Brimful pours files between your phone and your PC or Mac. Free and open source.">
 <meta property="og:url" content="https://brimful.vikashegde.xyz/">
 <meta property="og:image" content="https://brimful.vikashegde.xyz/share.jpg">
 <meta property="og:type" content="website">
@@ -32,13 +32,14 @@
 <section class="hero" id="top">
   <div class="words">
     <h1>Stop emailing yourself photos.</h1>
-    <p>Pour them. Brimful moves photos, videos and files between your phone and your PC, straight over your own Wi-Fi.</p>
+    <p>Pour them. Brimful moves photos, videos and files between your phone and your PC or Mac, straight over your own Wi-Fi.</p>
     <div class="get">
       <a class="button download" href="brimful.exe" download>Download for Windows</a>
-      <button class="button share" type="button" hidden>Send this page to my PC</button>
+      <a class="button download mac" href="Brimful.dmg" download>Download for Mac</a>
+      <button class="button share" type="button" hidden>Send this page to my computer</button>
       <a class="quiet" href="#film">Watch the film</a>
     </div>
-    <p class="small">Free and open source. One 4 MB file, nothing to install.</p>
+    <p class="small">Free and open source. About 4 MB, for Windows and macOS 13 or newer.</p>
   </div>
   <video class="pour" src="pour.mp4" poster="pour.jpg" width="810" height="1440" muted playsinline preload="auto" aria-label="A phone made of glass, full of juice and photos, pours itself into a glass laptop until it overflows."></video>
 </section>
@@ -47,7 +48,7 @@
   <video src="scan.mp4" poster="scan.jpg" width="720" height="860" muted playsinline preload="none" aria-label="A phone scans the code on a PC screen and is connected."></video>
   <div>
     <h2>Scan. That’s the setup.</h2>
-    <p>Open Brimful on your PC and point your phone’s camera at the code. Your phone opens a web page, and that page is all it needs. Next time, it’s still paired.</p>
+    <p>Open Brimful on your computer and point your phone’s camera at the code. Your phone opens a web page, and that page is all it needs. Next time, it’s still paired.</p>
   </div>
 </section>
 
@@ -63,7 +64,7 @@
   <video src="both.mp4" poster="both.jpg" width="720" height="860" muted playsinline preload="none" aria-label="Files travel from a PC to a phone, then from one phone to another."></video>
   <div>
     <h2>Both ways. Phone to phone, too.</h2>
-    <p>Drop a file on your PC and it’s on your phone. Got two phones on the page? They can pour into each other. Text and links work as well.</p>
+    <p>Drop a file on your computer and it’s on your phone. Got two phones on the page? They can pour into each other. Text and links work as well.</p>
   </div>
 </section>
 
@@ -77,9 +78,10 @@
   <h2>Small program, full glass.</h2>
   <dl>
     <div><dt>At home in Windows</dt><dd>Drop files on a glass, paste a screenshot, or use “Send to” in Explorer.</dd></div>
+    <div><dt>At home on a Mac</dt><dd>Drop files on the Dock icon, or right-click them in Finder. It waits in the menu bar.</dd></div>
     <div><dt>Straight into Photos</dt><dd>Over a private connection, your iPhone can save pictures to Photos instead of Files.</dd></div>
-    <div><dt>No Wi-Fi around?</dt><dd>Your PC can make its own for the phone.</dd></div>
-    <div><dt>Barely there</dt><dd>It sits in the tray and needs less than 40 MB of memory, even for a 2 GB file.</dd></div>
+    <div><dt>No Wi-Fi around?</dt><dd>A Windows PC can make its own for the phone.</dd></div>
+    <div><dt>Barely there</dt><dd>On Windows it sits in the tray and needs less than 40 MB of memory, even for a 2 GB file.</dd></div>
     <div><dt>You decide who’s in</dt><dd>Each code works once. Remove a phone whenever you like.</dd></div>
     <div><dt>Easy to remove</dt><dd>It’s one file. Quit it, delete it, done.</dd></div>
   </dl>
@@ -97,10 +99,11 @@
   <h2>Good to know</h2>
   <div>
     <details><summary>Windows warns me about the file. Why?</summary><p>Brimful isn’t signed yet, so Windows doesn’t know it. Choose <b>More info</b>, then <b>Run anyway</b>. After that, click <b>Allow phones</b> once, so devices on your network can reach it.</p></details>
+    <details><summary>My Mac won’t open it. Why?</summary><p>Brimful has no paid Apple certificate, so macOS refuses at first. Drag it into <b>Applications</b> and try to open it once. Then go to <b>System Settings › Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>. The Mac version is new and has only passed automatic tests so far, so tell us how it went.</p></details>
     <details><summary>How do I send a video from an iPhone?</summary><p>Tap <b>Photo Library</b>, then <b>Options</b> (or <b>···</b>), and set <b>Format</b> to <b>Current</b>. Otherwise the iPhone converts the video first, which can take minutes without showing anything. If the video won’t play on your PC, the free <a href="https://www.videolan.org/vlc/">VLC</a> player opens it.</p></details>
     <details><summary>Does it work with Android?</summary><p>It’s built for it, because it only needs a browser. But so far it has been tried on a real iPhone only. If your Android phone does something odd, please <a href="https://github.com/vikas1337/brimful/issues/new/choose">tell us</a>.</p></details>
-    <details><summary>Is it safe?</summary><p>A phone gets in only with the code or the six digits your PC shows. Inside your own Wi-Fi, traffic isn’t encrypted unless you ask for it. In a hotel or café, switch to the private page in the phone’s settings, or let your PC make its own Wi-Fi.</p></details>
-    <details><summary>What do I need?</summary><p>A PC with Windows (tested on Windows 11), a phone with a browser, and both on the same Wi-Fi.</p></details>
+    <details><summary>Is it safe?</summary><p>A phone gets in only with the code or the six digits your computer shows. Inside your own Wi-Fi, traffic isn’t encrypted unless you ask for it. In a hotel or café, switch to the private page in the phone’s settings, or let your PC make its own Wi-Fi.</p></details>
+    <details><summary>What do I need?</summary><p>A PC with Windows (tested on Windows 11) or a Mac with macOS 13 or newer, a phone with a browser, and both on the same Wi-Fi.</p></details>
   </div>
 </section>
 </main>
@@ -111,9 +114,11 @@
     <p class="big">brimful</p>
     <div class="get">
       <a class="button download" href="brimful.exe" download>Download for Windows</a>
-      <button class="button share" type="button" hidden>Send this page to my PC</button>
+      <a class="button download mac" href="Brimful.dmg" download>Download for Mac</a>
+      <button class="button share" type="button" hidden>Send this page to my computer</button>
     </div>
-    <p>Version 0.9.3. Free and open source, under the MIT licence. <a href="https://github.com/vikas1337/brimful">See the code on GitHub</a></p>
+    <p>Version 0.10.0. Free and open source, under the MIT licence. <a href="https://github.com/vikas1337/brimful">See the code on GitHub</a></p>
+    <p class="small">This website counts visits with Cloudflare, without cookies. The program itself counts nothing.</p>
   </div>
 </footer>
 <p id="said" role="status"></p>

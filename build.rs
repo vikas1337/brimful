@@ -3,6 +3,9 @@
 fn main() {
     println!("cargo:rerun-if-changed=icon.ico");
     println!("cargo:rerun-if-changed=web");
+    if std::env::var_os("CARGO_CFG_WINDOWS").is_none() {
+        return;
+    }
     winresource::WindowsResource::new()
         .set_icon("icon.ico")
         .set("ProductName", "Brimful")

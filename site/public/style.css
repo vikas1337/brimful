@@ -30,6 +30,11 @@ nav a:hover { text-decoration: underline; }
 .button:active { transform: scale(.97); }
 [hidden] { display: none; }
 .get { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.mac { background: none; color: inherit; box-shadow: inset 0 0 0 3px var(--ink); }
+.mac:hover { color: var(--cream); }
+.on-mac .mac { order: -1; background: var(--ink); color: var(--cream); }
+.on-mac .mac:hover { background: var(--red); }
+.on-mac .download:not(.mac) { background: none; color: inherit; box-shadow: inset 0 0 0 3px var(--ink); }
 .quiet { font-weight: 600; padding: 12px 0; }
 
 /* The wall and the counter go on behind the film, at the same height. */

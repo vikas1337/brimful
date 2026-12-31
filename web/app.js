@@ -13,6 +13,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const say = text => { $('#say').textContent = text; };
 
 const PC = 'pc';
+// Is the computer a Mac? The server writes this into the page.
+const MAC = 'mac' in document.documentElement.dataset;
 const onPC = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const iPad = navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent);
 const iOS = iPad || /iPhone|iPad/.test(navigator.userAgent);
@@ -227,7 +229,7 @@ async function join(secret) {
 
 /** Someone opened the PC's address by hand, in a browser that doesn't have the PC's key. */
 function strangeBrowser() {
-  $('#welcome').replaceChildren(el('h2', {}, 'Open Brimful from its icon.'), el('p', {}, 'It sits next to the clock in the taskbar. This browser doesn’t know this PC yet.'));
+  $('#welcome').replaceChildren(el('h2', {}, 'Open Brimful from its icon.'), el('p', {}, `It sits ${MAC ? 'in the menu bar at the top of the screen' : 'next to the clock in the taskbar'}. This browser doesn’t know this PC yet.`));
 }
 
 function typeCode(message) {
@@ -297,10 +299,10 @@ function welcome() {
     );
   }
   if (!join.url) {
-    return box.replaceChildren(
+    return fill(box,
       el('h2', {}, 'This PC isn’t on a network.'),
-      el('p', {}, 'Connect it to the Wi-Fi your phone uses. No Wi-Fi around? This PC can make its own.'),
-      button('Make a Wi-Fi for my phone', e => directLink(true, e.target), 'big'),
+      el('p', {}, `Connect it to the Wi-Fi your phone uses.${MAC ? '' : ' No Wi-Fi around? This PC can make its own.'}`),
+      !MAC && button('Make a Wi-Fi for my phone', e => directLink(true, e.target), 'big'),
     );
   }
   fill(box,
@@ -391,7 +393,7 @@ function drawDock() {
     $('#held').hidden = true;
     if (!handing) handing = give(who.id, [], { held: true }).finally(() => { handing = null; });
   } else if (held) {
-    $('#held').replaceChildren(`${held === 1 ? base(view.held[0].name) : `${held} files`} from Explorer. Click who should get ${held === 1 ? 'it' : 'them'}.`, button('Never mind', () => api('pc/release', {}), 'text'));
+    $('#held').replaceChildren(`${held === 1 ? base(view.held[0].name) : `${held} files`} from ${MAC ? 'Finder' : 'Explorer'}. Click who should get ${held === 1 ? 'it' : 'them'}.`, button('Never mind', () => api('pc/release', {}), 'text'));
   }
 }
 
@@ -1019,7 +1021,7 @@ function look(id, n) {
     face = el(isVideo(name) ? 'video' : 'audio', { src: `${src}?view`, controls: true, playsInline: true, autoplay: true });
     if (isVideo(name)) {
       // iPhones film in HEVC. Without a decoder for it, Windows plays only the sound, or nothing at all.
-      const blind = () => fill(about, onPC ? ['Windows can’t show this kind of video on its own. The free ', el('a', { href: 'https://www.videolan.org/vlc/', target: '_blank', rel: 'noopener noreferrer' }, 'VLC player'), ' can.'] : 'This phone can’t play this kind of video.');
+      const blind = () => fill(about, onPC ? [`${MAC ? 'Your Mac' : 'Windows'} can’t show this kind of video on its own. The free `, el('a', { href: 'https://www.videolan.org/vlc/', target: '_blank', rel: 'noopener noreferrer' }, 'VLC player'), ' can.'] : 'This phone can’t play this kind of video.');
       if (f.thumb) face.poster = `/t/${f.id}`;
       face.onloadedmetadata = () => { if (!face.videoWidth) blind(); };
       face.onerror = () => { face.replaceWith(plain()); blind(); };
@@ -1081,7 +1083,8 @@ function addPhone() {
   });
 }
 
-const linkPart = () => [
+// macOS doesn't let programs start a Wi-Fi.
+const linkPart = () => !MAC && [
   toggle('Make a Wi-Fi for my phone', !!view.link, on => directLink(on)),
   el('p', { className: 'soft' }, view.link
     ? `“${view.link.name}” is on. Choose “Add a phone” to connect to it.`
@@ -1099,8 +1102,9 @@ $('#gear').onclick = async () => {
     el('div', { className: 'field' }, el('span', {}, 'Folder for received files'), el('p', { className: 'path' }, view.dir),
       button('Change', () => api('pc/choose', {}).catch(() => toast('That folder can’t be used.'))), button('Open', () => api('pc/folder', {}), 'text')),
     toggle('Sounds', !memory.get('quiet'), on => memory.set('quiet', on ? null : '1')),
-    toggle('Start with Windows', win.startup, startup => set({ startup })),
-    toggle('Show in Explorer under “Send to”', win.sendTo, sendTo => set({ sendTo })),
+    toggle(MAC ? 'Open at login' : 'Start with Windows', win.startup, startup => set({ startup })),
+    MAC ? el('p', { className: 'soft' }, 'In Finder, drop files on Brimful in the Dock, or right-click them and choose Services › Send with Brimful.')
+      : toggle('Show in Explorer under “Send to”', win.sendTo, sendTo => set({ sendTo })),
     view.reachable && linkPart(),
     others().length > 0 && el('h3', {}, 'Devices'),
     others().map(d => el('div', { className: 'line' }, el('span', {}, d.name, !d.on && el('small', {}, ' asleep')), button('Remove', () => api('pc/forget', { id: d.id }), 'text'))),

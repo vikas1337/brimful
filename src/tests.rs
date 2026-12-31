@@ -9,7 +9,6 @@ use futures_util::StreamExt;
 use serde_json::{json, Value};
 use std::{
     fs,
-    os::windows::fs::MetadataExt,
     path::PathBuf,
     sync::{
         atomic::{AtomicU32, Ordering},
@@ -244,6 +243,12 @@ async fn phone_to_pc_in_any_order() {
     assert_eq!(fs::read(got.join("Trip/day 1/note.txt")).unwrap(), data[1_300_000..1_300_005]);
     assert_eq!(fs::read(got.join("image (2).jpg")).unwrap(), data[1_300_005..]);
     assert_eq!(fs::read(got.join("empty (2).txt")).unwrap(), b"");
+    #[cfg(target_os = "macos")]
+    {
+        let mark = std::process::Command::new("/usr/bin/xattr").args(["-p", "com.apple.quarantine"]).arg(got.join("image.jpg")).output().unwrap();
+        assert!(String::from_utf8_lossy(&mark.stdout).contains("Brimful"), "macOS should know it came from elsewhere");
+    }
+    #[cfg(windows)]
     assert!(fs::read_to_string(got.join("image.jpg:Zone.Identifier")).unwrap().contains("ZoneId=3"), "Windows should know it came from elsewhere");
     let when = fs::metadata(got.join("image.jpg")).unwrap().modified().unwrap();
     assert_eq!(when.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis(), 1_700_000_000_000);
@@ -280,13 +285,15 @@ async fn large_files_arrive_back_to_front() {
     let film = b.root.join("got/film.mov");
     assert!(fs::read(&film).unwrap() == data);
     // Some programs refuse sparse files, so a moment later it has to be an ordinary one.
-    const SPARSE: u32 = 0x200;
+    #[cfg(windows)]
     for _ in 0..200 {
-        if fs::metadata(&film).unwrap().file_attributes() & SPARSE == 0 {
+        const SPARSE: u32 = 0x200;
+        if std::os::windows::fs::MetadataExt::file_attributes(&fs::metadata(&film).unwrap()) & SPARSE == 0 {
             return;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+    #[cfg(windows)]
     panic!("still sparse");
 }
 

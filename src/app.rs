@@ -10,14 +10,13 @@ use std::{
     fs::{self, File},
     io,
     net::Ipv4Addr,
-    os::windows::fs::FileExt,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::watch;
 
-use crate::win;
+use crate::os;
 
 /// The id of the computer Brimful runs on. Every other device has a random id.
 pub const PC: &str = "pc";
@@ -231,10 +230,9 @@ impl Default for State {
     fn default() -> Self {
         State {
             host_key: random(20),
-            // Windows invents names like DESKTOP-4F7K2QX. Nobody knows their PC by that.
-            name: Some(win::host_name()).filter(|n| !n.starts_with("DESKTOP-") && !n.starts_with("LAPTOP-")).unwrap_or_else(|| "My PC".into()),
-            dir: std::env::var_os("USERPROFILE")
-                .map(|home| PathBuf::from(home).join("Downloads").join("Brimful"))
+            name: tidy(&os::nice_name(), "My computer"),
+            dir: os::home()
+                .map(|home| home.join("Downloads").join("Brimful"))
                 .unwrap_or_else(|| "Brimful".into()),
             network: String::new(),
             hue: 215,
@@ -289,15 +287,17 @@ impl App {
             }
         }
         let kept: Vec<&PathBuf> = st.history.iter().flat_map(|t| &t.items).filter_map(|i| i.path.as_ref()).collect();
-        for e in fs::read_dir(st.dir.join(PARTS)).into_iter().flatten().flatten() {
+        // On a Mac, looking into Downloads makes the system ask. Not before there is a reason to.
+        let parts = used_before.then(|| fs::read_dir(st.dir.join(PARTS)).ok()).flatten();
+        for e in parts.into_iter().flatten().flatten() {
             let named_by_us = e.file_name().to_str().is_some_and(|n| n.len() == 32 && n.bytes().all(|b| DIGITS.contains(&b)));
-            if used_before && named_by_us && !kept.contains(&&e.path()) {
+            if named_by_us && !kept.contains(&&e.path()) {
                 let _ = fs::remove_file(e.path());
             }
         }
         let app = Arc::new(App {
             port,
-            kind: if win::is_laptop() { "laptop" } else { "desktop" },
+            kind: if os::is_laptop() { "laptop" } else { "desktop" },
             data,
             state: Mutex::new(st),
             saving: Mutex::new(()),
@@ -456,13 +456,13 @@ impl App {
     pub fn open_folder(&self) {
         let dir = self.lock().dir.clone();
         let _ = fs::create_dir_all(&dir);
-        win::open(&dir);
+        os::open(&dir);
     }
 
     /// Notices when the PC changes networks, or Windows switched the direct link off.
     pub fn look_around(&self) {
-        let found = win::addresses();
-        let linked = self.lock().link.is_some() && !win::link_is_on();
+        let found = os::addresses();
+        let linked = self.lock().link.is_some() && !os::link_is_on();
         let mut st = self.lock();
         if found != st.addresses || linked {
             st.addresses = found;
@@ -496,9 +496,9 @@ impl App {
         let parts = st.dir.join(PARTS);
         if !files.is_empty() {
             fs::create_dir_all(&parts)?;
-            win::hide(&parts);
+            os::hide(&parts);
             let need = files.iter().try_fold(0u64, |sum, f| sum.checked_add(f.size)).ok_or(Fail::Bad)?;
-            if win::free_space(&parts).is_some_and(|free| free < need) {
+            if os::free_space(&parts).is_some_and(|free| free < need) {
                 return Err(Fail::DiskFull);
             }
         }
@@ -620,7 +620,7 @@ impl App {
             self.finish(id, n, file)?;
         }
         self.moved.send_modify(|n| *n += 1);
-        win::stay_awake();
+        os::stay_awake();
         Ok(())
     }
 
@@ -653,7 +653,7 @@ impl App {
         drop(st);
         drop(file);
         if large && to == PC {
-            win::unsparse(path);
+            os::unsparse(path);
         }
         if everything {
             self.changed();
@@ -664,7 +664,7 @@ impl App {
         Ok(())
     }
 
-    /// A Windows notification about something that arrived on this PC.
+    /// A notification about something that arrived on this computer.
     fn announce(&self, id: &str) {
         let st = self.lock();
         let Some(t) = st.history.iter().find(|t| t.id == id) else { return };
@@ -676,7 +676,7 @@ impl App {
         };
         let (title, file) = (format!("From {who}"), t.items.first().and_then(|i| i.path.clone()));
         drop(st);
-        win::toast(&title, &what, file);
+        os::toast(&title, &what, file);
     }
 
     /// Files that came in one go through `/drop`, already complete at `parts`.
@@ -713,7 +713,7 @@ impl App {
     pub fn part(&self, name: String) -> io::Result<Part> {
         let parts = self.lock().dir.join(PARTS);
         fs::create_dir_all(&parts)?;
-        win::hide(&parts);
+        os::hide(&parts);
         let path = parts.join(random(16));
         let file = begin(&path, 0, true)?;
         Ok((path, file, name, 0))
@@ -808,7 +808,7 @@ impl App {
             self.changed();
         }
         self.moved.send_modify(|n| *n += 1);
-        win::stay_awake();
+        os::stay_awake();
     }
 
     /// Everything in a transfer, once all of it is here.
@@ -916,7 +916,7 @@ impl App {
         });
         if host {
             let ip = match st.link {
-                Some(_) => Some(win::HOTSPOT_IP),
+                Some(_) => Some(os::HOTSPOT_IP),
                 None => st.addresses.iter().find(|a| a.0 == st.network).or(st.addresses.first()).map(|a| a.1),
             };
             let base = ip.map(|ip| format!("http://{ip}:{}", self.port));
@@ -974,7 +974,7 @@ fn ours(path: &Path) -> bool {
 
 fn write_at(file: &File, mut data: &[u8], mut at: u64) -> io::Result<()> {
     while !data.is_empty() {
-        let n = file.seek_write(data, at)?;
+        let n = os::write_at(file, data, at)?;
         if n == 0 {
             return Err(io::ErrorKind::WriteZero.into());
         }
@@ -990,15 +990,12 @@ pub type Part = (PathBuf, Arc<File>, String, u64);
 /// happens through this one handle. If a changed file is opened again, antivirus first reads it from
 /// start to end, and whoever opened it has to wait. For a long video that can take longer than sending it.
 fn begin(path: &Path, size: u64, for_pc: bool) -> io::Result<Arc<File>> {
-    let file = win::create(path)?;
+    let file = os::create(path)?;
     if size >= LARGE {
-        win::sparse(&file, true);
+        os::sparse(&file, true);
     }
     if for_pc {
-        // It comes from another computer, so Windows should check it before running it.
-        let mut zone = path.as_os_str().to_owned();
-        zone.push(":Zone.Identifier");
-        let _ = fs::write(zone, "[ZoneTransfer]\r\nZoneId=3\r\n");
+        os::from_elsewhere(path);
     }
     Ok(Arc::new(file))
 }
@@ -1018,7 +1015,7 @@ fn settle_file(file: &File, dir: &Path, name: &str, modified: u64) -> io::Result
     let (mut n, mut patience) = (1, 20);
     loop {
         let name = if n == 1 { format!("{stem}{ext}") } else { format!("{stem} ({n}){ext}") };
-        match win::rename(file, &full.join(&name)) {
+        match os::rename(file, &full.join(&name)) {
             Ok(()) => return Ok(dir.join(name)),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
             Err(e) if patience == 0 => return Err(e),
@@ -1099,7 +1096,7 @@ fn now() -> u64 {
 }
 
 fn fill(buf: &mut [u8]) {
-    getrandom::fill(buf).expect("Windows has no randomness");
+    getrandom::fill(buf).expect("the system has no randomness");
 }
 
 const DIGITS: &[u8; 16] = b"abcdefghkmnpqrst";

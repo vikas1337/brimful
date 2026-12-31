@@ -8,7 +8,7 @@ use std::{
     net::Ipv4Addr,
     os::windows::{
         ffi::{OsStrExt, OsStringExt},
-        fs::OpenOptionsExt,
+        fs::{FileExt, OpenOptionsExt},
         io::AsRawHandle,
         process::CommandExt,
     },
@@ -77,6 +77,30 @@ fn system32(program: &str) -> PathBuf {
 }
 
 // ---- Files ----
+
+pub fn home() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").map(Into::into)
+}
+
+/// Where Brimful remembers things.
+pub fn data_dir() -> PathBuf {
+    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Brimful")
+}
+
+pub fn read_at(file: &File, into: &mut [u8], at: u64) -> io::Result<usize> {
+    file.seek_read(into, at)
+}
+
+pub fn write_at(file: &File, data: &[u8], at: u64) -> io::Result<usize> {
+    file.seek_write(data, at)
+}
+
+/// Marks a file as coming from another computer, so Windows checks programs before it runs them.
+pub fn from_elsewhere(path: &Path) {
+    let mut zone = path.as_os_str().to_owned();
+    zone.push(":Zone.Identifier");
+    let _ = std::fs::write(zone, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
 
 pub fn hide(path: &Path) {
     let _ = unsafe { SetFileAttributesW(&HSTRING::from(path), FILE_ATTRIBUTE_HIDDEN) };
@@ -196,6 +220,11 @@ pub fn host_name() -> String {
         .open(r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters")
         .and_then(|k| k.get_string("Hostname"))
         .unwrap_or_else(|_| "This PC".into())
+}
+
+/// The name to show on phones. Windows invents ones like DESKTOP-4F7K2QX. Nobody knows their PC by that.
+pub fn nice_name() -> String {
+    Some(host_name()).filter(|n| !n.starts_with("DESKTOP-") && !n.starts_with("LAPTOP-")).unwrap_or_else(|| "My PC".into())
 }
 
 pub fn is_laptop() -> bool {

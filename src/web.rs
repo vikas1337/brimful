@@ -26,7 +26,6 @@ use std::{
     fs::File,
     io,
     net::IpAddr,
-    os::windows::fs::FileExt,
     path::PathBuf,
     sync::Arc,
     time::{Duration, SystemTime},
@@ -43,7 +42,7 @@ use tower_service::Service;
 
 use crate::{
     app::{App, Fail, Item, NewFile, Presence, PC},
-    win,
+    os,
     zip::{self, SIP},
 };
 
@@ -73,7 +72,7 @@ pub async fn start(data: PathBuf) -> io::Result<Arc<App>> {
     let app = App::load(data, listener.local_addr()?.port());
     app.look_around();
     tokio::spawn(accept(app.clone(), listener, None));
-    if win::phones_allowed() {
+    if os::phones_allowed() {
         let_phones_in(&app).await;
     }
     let caretaker = app.clone();
@@ -170,9 +169,9 @@ pub fn secure(data: &std::path::Path) -> Option<TlsAcceptor> {
     // iPhones refuse certificates that are valid for much longer than a year.
     let fresh = std::fs::metadata(&cert).and_then(|m| m.modified()).is_ok_and(|m| m.elapsed().is_ok_and(|age| age < day * 360));
     let pair = load().filter(|_| fresh).or_else(|| {
-        let names = vec![format!("{}.local", win::host_name()), "localhost".into(), "127.0.0.1".into(), win::HOTSPOT_IP.to_string()];
+        let names = vec![format!("{}.local", os::host_name()), "localhost".into(), "127.0.0.1".into(), os::HOTSPOT_IP.to_string()];
         let mut params = rcgen::CertificateParams::new(names).ok()?;
-        params.distinguished_name.push(rcgen::DnType::CommonName, "Brimful on this PC");
+        params.distinguished_name.push(rcgen::DnType::CommonName, "Brimful");
         params.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ServerAuth];
         params.not_before = (SystemTime::now() - day).into();
         params.not_after = (SystemTime::now() + day * 390).into();
@@ -251,7 +250,7 @@ impl FromRequestParts<Arc<App>> for Me {
 async fn guard(req: Request, next: Next) -> Response {
     let host = req.headers().get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or("");
     if !known_host(host) {
-        return (StatusCode::MISDIRECTED_REQUEST, "Open Brimful with the address your PC shows.").into_response();
+        return (StatusCode::MISDIRECTED_REQUEST, "Open Brimful with the address it shows on your computer.").into_response();
     }
     let mut res = next.run(req).await;
     let headers = res.headers_mut();
@@ -304,16 +303,30 @@ async fn page(State(app): Shared, uri: Uri) -> Response {
     // While developing, edits show up on refresh.
     #[cfg(debug_assertions)]
     let bytes = std::fs::read(format!("{}/web/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap_or(bytes.to_vec());
+    #[cfg(target_os = "macos")]
+    let bytes = for_mac(name, &bytes);
     let cache = if kind == "font/woff2" { "max-age=31536000, immutable" } else { "no-cache" };
     let policy = app.lock().private.map_or(POLICY.into(), |port| format!("{POLICY} https://*:{port}"));
     ([(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, cache), (header::CONTENT_SECURITY_POLICY, &policy)], bytes).into_response()
+}
+
+/// The page speaks of "your PC". On a Mac it says so, here and on the phones, and `data-mac` marks the few
+/// places that need other words.
+#[cfg(target_os = "macos")]
+fn for_mac(name: &str, bytes: &[u8]) -> Vec<u8> {
+    let swap = |list: &[(&str, &str)]| list.iter().fold(String::from_utf8_lossy(bytes).into_owned(), |t, (a, b)| t.replace(a, b)).into_bytes();
+    match name {
+        "index.html" => swap(&[("<html", "<html data-mac")]),
+        "app.js" => swap(&[("our PC", "our Mac"), ("his PC", "his Mac"), ("he PC", "he Mac")]),
+        _ => bytes.to_vec(),
+    }
 }
 
 // ---- People ----
 
 /// Also answers strangers, so a phone can find out whether this PC is reachable by name.
 async fn hello(State(app): Shared, local: Option<Extension<Local>>, me: Result<Me, StatusCode>) -> impl IntoResponse {
-    let host = format!("{}.local", win::host_name().to_lowercase());
+    let host = format!("{}.local", os::host_name().to_lowercase());
     // Phones may knock at the PC's other addresses. Websites open on the PC itself learn nothing.
     let who = if local.is_some_and(|l| l.0 .0) { "same-origin" } else { "cross-origin" };
     ([(WHO_MAY_LOAD, who)], Json(json!({ "me": me.ok().map(|m| m.0), "host": host, "private": app.lock().private })))
@@ -610,7 +623,7 @@ fn read(r: Reader) -> impl Stream<Item = io::Result<Bytes>> {
             let mut block = vec![0; len];
             let mut n = 0;
             while n < len {
-                match file.seek_read(&mut block[n..], at + n as u64)? {
+                match os::read_at(&file, &mut block[n..], at + n as u64)? {
                     0 => return Err(io::ErrorKind::UnexpectedEof.into()),
                     more => n += more,
                 }
@@ -663,7 +676,7 @@ async fn pc(State(app): Shared, Me(me): Me, Path(action): Path<String>, Json(v):
         return Err(Fail::Missing);
     }
     if action == "phones" {
-        let allowed = spawn_blocking(win::allow_phones).await.unwrap_or(false);
+        let allowed = spawn_blocking(os::allow_phones).await.unwrap_or(false);
         if allowed {
             let_phones_in(&app).await;
         }
@@ -676,16 +689,16 @@ async fn pc(State(app): Shared, Me(me): Me, Path(action): Path<String>, Json(v):
             "network" => app.configure(None, text("name"))?,
             "choose" => {
                 let now = app.lock().dir.clone();
-                if let Some(dir) = win::pick_folder(&now) {
+                if let Some(dir) = os::pick_folder(&now) {
                     app.configure(Some(dir), None)?;
                 }
             }
             "windows" => {
-                return Ok(json!({ "startup": win::startup(v["startup"].as_bool()), "sendTo": win::send_to(v["sendTo"].as_bool()) }));
+                return Ok(json!({ "startup": os::startup(v["startup"].as_bool()), "sendTo": os::send_to(v["sendTo"].as_bool()) }));
             }
             "link" => {
                 let on = v["on"].as_bool() == Some(true);
-                let result = if on { win::link_on().map(Some) } else { win::link_off().map(|()| None) };
+                let result = if on { os::link_on().map(Some) } else { os::link_off().map(|()| None) };
                 match result {
                     Ok(link) => app.lock().link = link,
                     Err(e) => return Ok(json!({ "why": e.message() })),
@@ -697,15 +710,15 @@ async fn pc(State(app): Shared, Me(me): Me, Path(action): Path<String>, Json(v):
             "open" | "show" => {
                 let path = app.item(&id).and_then(|i| i.path).filter(|p| p.exists()).ok_or(Fail::Missing)?;
                 if action == "open" {
-                    win::open(&path);
+                    os::open(&path);
                 } else {
-                    win::reveal(&path);
+                    os::reveal(&path);
                 }
             }
             "folder" => app.open_folder(),
             "clear" => app.clear(),
             "release" => app.let_go(),
-            "quit" => win::quit(),
+            "quit" => os::quit(),
             _ => return Err(Fail::Missing),
         }
         Ok(json!({}))

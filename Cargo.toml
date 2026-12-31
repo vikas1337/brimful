@@ -1,13 +1,13 @@
 [package]
 name = "brimful"
-version = "0.9.3"
+version = "0.10.0"
 edition = "2021"
-description = "Pour files between your PC and any phone. One small program, no phone app, no cloud."
+description = "Pour files between your PC or Mac and any phone. One small program, no phone app, no cloud."
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/vikas1337/brimful"
 homepage = "https://brimful.vikashegde.xyz"
-keywords = ["file-sharing", "airdrop", "windows", "iphone", "android"]
+keywords = ["file-sharing", "airdrop", "macos", "iphone", "android"]
 categories = ["web-programming::http-server"]
 
 [dependencies]
@@ -24,9 +24,21 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "io-util", "fs"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 tower-service = "0.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+dispatch2 = "0.3"
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
+objc2-user-notifications = "0.3"
+objc2-web-kit = "0.3"
+
+[target.'cfg(windows)'.dependencies]
 windows-registry = "0.101"
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 version = "0.101"
 features = [
     "Foundation_Collections",

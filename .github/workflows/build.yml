@@ -1,4 +1,4 @@
-# Tests every change. Pushing a tag like v1.0.0 also publishes brimful.exe as a release.
+# Tests every change on Windows and macOS. Pushing a tag like v1.0.0 also publishes both programs as a release.
 name: Build
 on:
   push:
@@ -12,17 +12,41 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    permissions:
-      contents: write # to publish the release
     steps:
       - uses: actions/checkout@v7
       - run: cargo test --locked
       - run: cargo build --release --locked
       - uses: actions/upload-artifact@v7
         with:
-          name: brimful
+          name: windows
           path: target/release/brimful.exe
-      - if: startsWith(github.ref, 'refs/tags/')
-        run: gh release create $env:GITHUB_REF_NAME target/release/brimful.exe --generate-notes
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test --locked
+      - run: sh mac/build.sh
+      - name: Does the app start, and answer?
+        run: |
+          open target/Brimful.app
+          curl --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:2746/api/hello
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: target/Brimful.dmg
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" brimful.exe Brimful.dmg THIRD-PARTY.txt --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

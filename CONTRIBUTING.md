@@ -4,24 +4,24 @@ Thank you for helping. You don't have to write code: a report from a phone we ha
 
 ## Tell us how it went
 
-Brimful has been used with one real iPhone so far, and never with a real Android phone. If you try another phone, [open an issue](https://github.com/vikas1337/brimful/issues/new/choose), also when everything worked. These help most:
+Brimful has been used with one real iPhone so far, never with a real Android phone, and the Mac version has only met automatic tests. If you try another phone, [open an issue](https://github.com/vikas1337/brimful/issues/new/choose), also when everything worked. These help most:
 
 - the phone, its system version and its browser
-- your Windows version, and whether the PC is on Wi-Fi or a cable
+- your Windows or macOS version, and whether the computer is on Wi-Fi or a cable
 - what you sent, how big it was, and the speed Brimful showed
 
 Found a way to get in, or out of the folder? Please don't open an issue. [SECURITY.md](SECURITY.md) says where to send it.
 
 ## Change something
 
-You need Windows and [Rust](https://rustup.rs) with Microsoft's C++ build tools. There is nothing else to install, and no build step for the page.
+You need Windows or a Mac, and [Rust](https://rustup.rs) with Microsoft's C++ build tools or Apple's command line tools. There is nothing else to install, and no build step for the page.
 
 ```
 cargo run
 cargo test
 ```
 
-Quit an installed Brimful from the tray first, because a second one only brings the first to the front. `cargo run` reads the page from the `web` folder, so edit it and reload. The README lists [what each file does](README.md#build-it-yourself).
+Quit an installed Brimful from the tray or menu bar first, because a second one only brings the first to the front. `cargo run` reads the page from the `web` folder, so edit it and reload. The README lists [what each file does](README.md#build-it-yourself).
 
 For anything bigger than a fix, open an issue first, so that you don't build something that won't fit.
 
@@ -30,7 +30,7 @@ For anything bigger than a fix, open an issue first, so that you don't build som
 - **No app, account or cloud.** The phone needs a browser and nothing else.
 - **No contact with the internet.** That includes update checks and statistics.
 - **Fast.** If you touch the path of the bytes, measure before and after, and put both numbers in the pull request.
-- **Small.** Prefer what Rust, Windows or the browser already has over a new dependency.
+- **Small.** Prefer what Rust, the system or the browser already has over a new dependency.
 - **Works for everyone.** Check new screens at 320 pixels wide, in light and dark, with the keyboard, and with reduced motion.
 - **Plain words.** Texts in the program say what happens and what to do next.
 

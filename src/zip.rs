@@ -1,7 +1,9 @@
 //! A ZIP file, written while it is being downloaded. Nothing is compressed: photos and videos
 //! already are, and this way the final size is known up front, so browsers can show progress.
 
-use std::{collections::HashSet, fs::File, io, os::windows::fs::FileExt, path::PathBuf, sync::Arc};
+use std::{collections::HashSet, fs::File, io, path::PathBuf, sync::Arc};
+
+use crate::os;
 
 pub struct Entry {
     pub id: String,
@@ -133,7 +135,7 @@ fn read(file: &File, size: u64, mut each: impl FnMut(u64, Vec<u8>) -> io::Result
     let mut at = 0;
     while at < size {
         let mut block = vec![0; SIP.min((size - at) as usize)];
-        let n = file.seek_read(&mut block, at)?;
+        let n = os::read_at(&file, &mut block, at)?;
         if n == 0 {
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
@@ -217,8 +219,14 @@ mod tests {
         std::fs::write(dir.join("all.zip"), &zip).unwrap();
         // Started from PowerShell 7, the old PowerShell would look for its modules in the wrong place.
         let run = |program: &str, args: &[&str]| std::process::Command::new(program).current_dir(&dir).args(args).env_remove("PSModulePath").status().unwrap();
+        #[cfg(target_os = "macos")]
+        for (out, program, args) in [("tar", "/usr/bin/tar", &["-xf", "all.zip", "-C", "tar"][..]), ("net", "/usr/bin/ditto", &["-xk", "all.zip", "net"][..])] {
+            assert!(run(program, args).success(), "{out}");
+        }
         // Windows' tar can't write names outside the system language, whoever made the ZIP.
+        #[cfg(windows)]
         run(r"C:\Windows\System32\tar.exe", &["-xf", "all.zip", "-C", "tar", "*.jpg"]);
+        #[cfg(windows)]
         assert!(run("powershell", &["-NoProfile", "-Command", "Expand-Archive all.zip net -ErrorAction Stop"]).success());
         assert_eq!(std::fs::read(dir.join("net/trip/日本.txt")).unwrap(), b"");
         for out in ["tar", "net"] {

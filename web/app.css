@@ -6,6 +6,7 @@
 
 :root {
   color-scheme: light dark;
+  scrollbar-color: var(--soft) var(--wall);
   --wall: #f6e8cd;
   --table: #fdf6e7;
   --sun: #f4cf97;

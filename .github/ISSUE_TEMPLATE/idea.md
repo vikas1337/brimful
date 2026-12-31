@@ -1,8 +1,8 @@
 ---
 name: Something else
-about: A bug on the PC, or an idea
+about: A bug on the computer, or an idea
 ---
 
 **What happened, or what is missing?**
 
-**Windows and Brimful version, if it's a bug:**
+**Windows or macOS version, and Brimful version, if it's a bug:**

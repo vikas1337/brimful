@@ -1,6 +1,6 @@
 # Brimful
 
-**Pour files between your PC and any phone.**
+**Pour files between your PC or Mac and any phone.**
 
 [Website](https://brimful.vikashegde.xyz) · [Download](../../releases/latest) · [Film](https://brimful.vikashegde.xyz/#film) · [How fast?](#how-fast-is-it) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
 
@@ -9,17 +9,25 @@
   <img src="docs/pour-light.webp" alt="An iPhone sends photos to a PC. The PC's window fills up with orange liquid while the phone runs dry.">
 </picture>
 
-Brimful is one small program for Windows. It opens a page on your PC, and your phone opens the same page by pointing its camera at a code. Whatever you put in on one side comes out on the other: photos, videos, whole folders, links. The phone needs no app. There is no account, and nothing leaves your network.
+Brimful is one small program for Windows and macOS. It opens a page on your computer, and your phone opens the same page by pointing its camera at a code. Whatever you put in on one side comes out on the other: photos, videos, whole folders, links. The phone needs no app. There is no account, and nothing leaves your network.
 
-> **This is version 0.9.** So far it has been used on one Windows 11 laptop with one real iPhone, and tested with the browser engines of Safari and Edge playing more phones. A real Android phone comes next. If yours does something odd, please [tell us](../../issues/new/choose).
+> **This is version 0.9.** So far it has been used on one Windows 11 laptop with one real iPhone, and tested with the browser engines of Safari and Edge playing more phones. The Mac version is new: it passes its tests on a real Mac at GitHub, but no person has used it yet. A real Android phone comes next. If yours does something odd, please [tell us](../../issues/new/choose).
 
-## Start
+## Start on Windows
 
 1. Download [brimful.exe](../../releases/latest) and open it. It isn't signed yet, so Windows may hold it back: choose **More info**, then **Run anyway**.
 2. Click **Allow phones**. Windows asks for permission, just this once, so that devices on your network can reach the program.
 3. Point your phone's camera at the code and open the link. The phone has to be on the same Wi-Fi as the PC.
 
-The phone stays paired. Next time, open the page again from its history or bookmarks.
+## Start on a Mac
+
+You need macOS 13 or newer. It runs on Macs with Apple's chips and with Intel's.
+
+1. Download [Brimful.dmg](../../releases/latest), open it, and drag Brimful into **Applications**.
+2. Open it from there. It isn't signed with a paid Apple certificate, so macOS refuses at first. Go to **System Settings › Privacy & Security**, scroll down, and choose **Open Anyway**. That's needed just once.
+3. If the Mac asks whether Brimful may accept connections or use your Downloads folder, choose **Allow**. Then point your phone's camera at the code.
+
+On both, the phone stays paired. Next time, open the page again from its history or bookmarks.
 
 ![Three phone screens: sending photos, photos from the PC waiting to be saved, and one photo shown large](docs/phones.png)
 
@@ -30,7 +38,8 @@ The phone stays paired. Next time, open the page again from its history or bookm
 - **Goes on after interruptions.** Lost the Wi-Fi, reloaded the page, phone fell asleep? Only the missing part is sent again.
 - **Text and links.** Type or paste them on one side, copy or open them on the other.
 - **At home in Windows.** Drop files on a glass, paste a screenshot, or use **Send to** in Explorer (switch it on in the settings).
-- **No Wi-Fi around?** The PC can make its own for the phone.
+- **At home on a Mac.** Drop files on Brimful in the Dock, or right-click them in Finder and choose **Services › Send with Brimful**. Close the window, and it stays in the menu bar.
+- **No Wi-Fi around?** A Windows PC can make its own for the phone. macOS doesn't let programs do that.
 
 ## Tips for phones
 
@@ -68,7 +77,7 @@ If it feels slow, connect the PC to the router with a cable. When both are on Wi
 ## Is it safe?
 
 - A phone gets in by scanning the code, or by typing six digits while your PC shows them. Each code works once, and you can remove a phone whenever you like.
-- Names can't lead out of the folder you chose. Received files are marked as coming from another computer, so Windows checks programs before it runs them.
+- Names can't lead out of the folder you chose. Received files are marked as coming from another computer, so Windows and macOS check programs before they run them.
 - Brimful never contacts the internet. It doesn't collect statistics or look for updates.
 - **Traffic isn't encrypted unless you ask for it.** Inside your own Wi-Fi that is usually fine, but someone who can listen in could read along. In hotels and cafés, switch to the private page in the settings on the phone, or let the PC make its own Wi-Fi.
 
@@ -80,20 +89,21 @@ If it feels slow, connect the PC to the router with a cable. When both are on Wi
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs) with Microsoft's C++ build tools.
+You need [Rust](https://rustup.rs), with Microsoft's C++ build tools on Windows or Apple's command line tools on a Mac.
 
 ```
 cargo build --release
 cargo test
 ```
 
-The program ends up in `target\release\brimful.exe`. The page is plain HTML, CSS and JavaScript, and a debug build (`cargo run`) reads it from the `web` folder: change something, reload, done.
+The program ends up in `target\release\brimful.exe`. On a Mac, `sh mac/build.sh` makes `target/Brimful.app` and a disk image. The page is plain HTML, CSS and JavaScript, and a debug build (`cargo run`) reads it from the `web` folder: change something, reload, done.
 
 | | |
 |---|---|
 | `src/app.rs` | who is paired, what moves, what has arrived |
 | `src/web.rs` | the server: the page, a small JSON API, the byte streams |
 | `src/win.rs` | tray icon, notifications, firewall, hotspot, Explorer |
+| `src/mac.rs` | the same for macOS: window, menu bar icon, notifications, Finder |
 | `src/zip.rs` | ZIP files, written while they are downloaded |
 | `web/app.js` | the page |
 | `web/liquid.js` | the water |
@@ -107,7 +117,9 @@ The most useful thing right now is a report from a phone Brimful hasn't met, abo
 
 ## Remove it
 
-Switch off **Start with Windows** and **Send to** in the settings if you use them, and choose **Quit**. Then delete `brimful.exe` and the folder `%LOCALAPPDATA%\Brimful`. Your received files stay in `Downloads\Brimful`. To take back the permission from step 2, run this as administrator:
+**On a Mac:** switch off **Open at login** if you use it, and quit. Then delete Brimful from Applications and the folder `~/Library/Application Support/Brimful`.
+
+**On Windows:** Switch off **Start with Windows** and **Send to** in the settings if you use them, and choose **Quit**. Then delete `brimful.exe` and the folder `%LOCALAPPDATA%\Brimful`. Your received files stay in `Downloads\Brimful`. To take back the permission from step 2, run this as administrator:
 
 ```
 netsh advfirewall firewall delete rule name=Brimful
