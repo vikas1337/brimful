@@ -6,3 +6,6 @@
   Cache-Control: public, max-age=31536000, immutable
 /brimful.exe
   Content-Disposition: attachment; filename="brimful.exe"
+/Brimful.dmg
+  Content-Type: application/x-apple-diskimage
+  Content-Disposition: attachment; filename="Brimful.dmg"
