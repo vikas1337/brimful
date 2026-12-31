@@ -1,0 +1,8 @@
+// npx wrangler deploy
+{
+  "name": "brimful",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": false,
+  "routes": [{ "pattern": "brimful.vikashegde.xyz", "custom_domain": true }]
+}

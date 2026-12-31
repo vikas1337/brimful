@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Brimful</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6ead3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d120d" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+
+<div id="wall" aria-hidden="true"></div>
+<div id="dye" aria-hidden="true"></div>
+<canvas id="sea" aria-hidden="true"></canvas>
+
+<header>
+  <h1>brimful</h1>
+  <p id="lost" role="alert" hidden></p>
+  <button id="gear" class="round" aria-label="Settings" hidden></button>
+</header>
+
+<main>
+  <section id="bar">
+    <div id="welcome"></div>
+    <div id="shelf">
+      <canvas aria-hidden="true"></canvas>
+      <div id="glasses" role="group" aria-label="Devices"></div>
+    </div>
+  </section>
+  <section id="feed" aria-label="Sent and received"></section>
+  <div id="hint" hidden></div>
+  <button id="clear" type="button" class="text" hidden>Clear this list</button>
+</main>
+
+<footer id="dock" hidden>
+  <p id="held" hidden></p>
+  <button id="files" type="button" class="big"></button>
+  <form id="write">
+    <label class="unseen" for="words">Text or link to send</label>
+    <textarea id="words" rows="1" enterkeyhint="send" autocomplete="off"></textarea>
+    <button class="round solid" aria-label="Send text"></button>
+  </form>
+  <button id="films" type="button" class="text" hidden>Sending a video? In the photo picker, tap <b>Options</b> and set <b>Format</b> to <b>Current</b>. <u>See how</u></button>
+</footer>
+
+<input type="file" id="pick" class="unseen" tabindex="-1" aria-hidden="true" multiple>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="look" aria-label="Preview"></dialog>
+<p id="say" class="unseen" role="status"></p>
+<p id="toast" aria-hidden="true"></p>
+<noscript>Brimful needs JavaScript.</noscript>
